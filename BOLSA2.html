@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Calculadora Pro</title>	
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; padding-top: 50px; background-color: #f4f4f4; }
+        
+        .grid-container {
+            display: grid;
+            grid-template-columns: 120px 180px 120px;
+            gap: 2px;
+            background-color: #000;
+            border: 2px solid #000;
+        }
+
+        .cell {
+            background-color: white;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+            position: relative;
+        }
+
+        .bg-green-light { background-color: #a2d149; }
+        .bg-yellow { background-color: #ffff00; }
+        .bg-dark { background-color: #333; }
+        .span-2-rows { grid-row: span 2; }
+
+        input {
+            width: 80%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-size: 1em;
+            font-weight: bold;
+            outline: none;
+        }
+
+        .label { 
+            position: absolute;
+            top: 5px;
+            font-size: 0.55em; 
+            color: #555; 
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="grid-container">
+        <div class="cell bg-green-light span-2-rows">
+            <span class="label">CANTIDAD</span>
+            <input type="number" id="b2" value="150" oninput="calcular()">
+        </div>
+
+        <div class="cell bg-green-light">
+            <input type="number" id="c2" value="25.61" step="0.01" oninput="calcular()"> €
+        </div>
+
+        <div class="cell" id="total-verde">0,00 €</div>
+
+        <div class="cell bg-yellow">
+            <input type="number" id="c3" value="0.00" step="0.01" oninput="calcular()"> €
+        </div>
+
+        <div class="cell" id="porcentaje">0.00%</div>
+
+        <div class="cell bg-dark"></div>
+        <div class="cell bg-green-light" id="c5" style="border: 2px solid #000; font-weight: bold;">
+            0,00 €
+        </div>
+        <div class="cell bg-dark"></div>
+    </div>
+
+    <script>
+        function formatMoney(val) {
+            return val.toLocaleString('es-ES', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            }) + " €";
+        }
+
+        function calcular() {
+            const cant = parseFloat(document.getElementById('b2').value) || 0;
+            const vVerde = parseFloat(document.getElementById('c2').value) || 0;
+            const vAmarillo = parseFloat(document.getElementById('c3').value) || 0;
+            
+            const calcTotalVerde = cant * vVerde;
+            document.getElementById('total-verde').innerText = formatMoney(calcTotalVerde);
+
+            if (vVerde !== 0) {
+                const variacion = ((vAmarillo - vVerde) / vVerde) * 100;
+                const divPorc = document.getElementById('porcentaje');
+                divPorc.innerText = variacion.toFixed(2) + "%";
+                divPorc.style.color = variacion < 0 ? "red" : "green";
+            }
+
+            const final = ((vAmarillo - vVerde) * cant) - 4;
+            const divFinal = document.getElementById('c5');
+            divFinal.innerText = formatMoney(final);
+            divFinal.style.color = final < 0 ? "red" : "black";
+        }
+
+        async function obtenerPrecioReal() {
+            const ticker = 'SLR.MC';
+            const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}`;
+            
+            try {
+                const response = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(url));
+                const rawData = await response.json();
+                const data = JSON.parse(rawData.contents);
+                
+                const precio = data.chart.result[0].meta.regularMarketPrice;
+
+                // CAMBIO AQUÍ: Ahora usamos .toFixed(2) para solo dos decimales
+                const inputAmarillo = document.getElementById('c3');
+                inputAmarillo.value = precio.toFixed(2);
+                
+                calcular();
+
+            } catch (e) {
+                console.error("Error:", e);
+            }
+        }
+
+        window.onload = () => {
+            obtenerPrecioReal();
+            setInterval(obtenerPrecioReal, 30000);
+        };
+    </script>
+
+</body>
+</html>
